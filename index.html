@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WeldControl Pro | Gestão de Insumos</title>
+    <!-- Biblioteca de Scan -->
+    <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+    <style>
+        :root {
+            --primary: #0a2e5c;
+            --secondary: #1677ff;
+            --success: #52c41a;
+            --bg: #f4f7fa;
+            --text: #262626;
+            --card-bg: #ffffff;
+        }
+
+        body { 
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; 
+            background: linear-gradient(135deg, #e0eafc 0%, #cfdef3 100%);
+            color: var(--text);
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+        }
+
+        /* Navbar Profissional */
+        .navbar {
+            background: var(--primary);
+            color: white;
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .container { max-width: 1100px; margin: 30px auto; padding: 0 20px; }
+
+        .card { 
+            background: var(--card-bg); 
+            padding: 30px; 
+            border-radius: 16px; 
+            box-shadow: 0 10px 25px rgba(0,0,0,0.05); 
+            margin-bottom: 30px;
+            border: 1px solid rgba(255,255,255,0.3);
+        }
+
+        h2 { border-left: 5px solid var(--secondary); padding-left: 15px; margin-bottom: 20px; color: var(--primary); font-size: 1.4rem; }
+
+        /* Estilização do Scanner */
+        #reader { 
+            width: 100%; 
+            max-width: 500px; 
+            margin: 0 auto; 
+            border-radius: 12px; 
+            border: 2px solid #ddd !important;
+            overflow: hidden;
+        }
+
+        /* Inputs e Formulários */
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; }
+        .form-group { display: flex; flex-direction: column; }
+        label { font-weight: 600; margin-bottom: 8px; color: #555; font-size: 0.9rem; }
+        input, select { 
+            padding: 12px; 
+            border: 1px solid #d9d9d9; 
+            border-radius: 8px; 
+            transition: all 0.3s;
+            font-size: 1rem;
+        }
+        input:focus { border-color: var(--secondary); outline: none; box-shadow: 0 0 0 2px rgba(22,119,255,0.2); }
+
+        button { 
+            background: var(--secondary); 
+            color: white; 
+            border: none; 
+            padding: 14px 25px; 
+            border-radius: 8px; 
+            font-weight: 700; 
+            cursor: pointer; 
+            transition: 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        button:hover { background: #0050b3; transform: translateY(-1px); }
+        .btn-success { background: var(--success); }
+
+        /* Tabela Estilo Dashboard */
+        .table-wrap { overflow-x: auto; border-radius: 12px; border: 1px solid #eee; }
+        table { width: 100%; border-collapse: collapse; background: white; }
+        th { background: #fafafa; padding: 15px; text-align: left; color: #8c8c8c; font-weight: 600; font-size: 0.85rem; }
+        td { padding: 15px; border-top: 1px solid #f0f0f0; }
+        .os-tag { background: #e6f7ff; color: #1890ff; padding: 4px 10px; border-radius: 4px; font-weight: bold; font-size: 0.85rem; }
+
+        .preview-img { max-width: 100%; height: 200px; object-fit: cover; border-radius: 12px; margin-top: 15px; border: 2px dashed #ddd; }
+    </style>
+</head>
+<body>
+
+    <nav class="navbar">
+        <div style="font-weight: 800; font-size: 1.5rem; letter-spacing: -1px;">WELD<span style="color:var(--secondary)">CONTROL</span> PRO</div>
+        <div style="font-size: 0.8rem; opacity: 0.8;">SENAI | Gestão de Recursos v2.0</div>
+    </nav>
+
+    <div class="container">
+        
+        <!-- Módulo 1: Leitura de Campo -->
+        <div class="card" id="cardScanner">
+            <h2>Captura de OS via QR Code</h2>
+            <p style="color: #666; margin-bottom: 20px;">Aponte a câmera para o QR Code impresso na Ordem de Serviço.</p>
+            <div id="reader"></div>
+        </div>
+
+        <!-- Módulo 2: Registro (Invisível até o Scan) -->
+        <div class="card" id="cardRegistro" style="display: none;">
+            <h2>Registro de Atividade: <span id="osLabel" class="os-tag">---</span></h2>
+            <div class="grid" style="margin-bottom: 25px;">
+                <div class="form-group">
+                    <label>Soldador Responsável</label>
+                    <input type="text" id="soldador" placeholder="Nome Completo">
+                </div>
+                <div class="form-group">
+                    <label>Setor</label>
+                    <select id="setor">
+                        <option>Manutenção Industrial</option>
+                        <option>Caldeiraria</option>
+                        <option>Usinagem</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Pulsos (Motor de Arame)</label>
+                    <input type="number" id="pulsos" placeholder="Simulação sensor">
+                </div>
+                <div class="form-group">
+                    <label>Tempo Fluxo Gás (Min)</label>
+                    <input type="number" id="tempoGas" placeholder="Minutos de vazão">
+                </div>
+            </div>
+            <button onclick="confirmarRegistro()" class="btn-success" style="width: 100%;">Finalizar e Sincronizar Dados</button>
+        </div>
+
+        <!-- Módulo 3: Estimativa por Desenho -->
+        <div class="card">
+            <h2>Planejamento e Orçamento (Estimativa)</h2>
+            <div class="grid">
+                <div class="form-group">
+                    <label>Upload do Desenho/Foto</label>
+                    <input type="file" accept="image/*" onchange="handleImage(this)">
+                    <img id="imgView" class="preview-img" style="display: none;">
+                </div>
+                <div class="form-group">
+                    <label>Comprimento da Solda (cm)</label>
+                    <input type="number" id="calcCm" placeholder="Ex: 120">
+                    <br>
+                    <button onclick="fazerEstimativa()">Calcular Estimativa</button>
+                    <div id="estResult" style="margin-top: 15px; display: none; font-size: 0.9rem; padding: 15px; background: #f6ffed; border: 1px solid #b7eb8f; border-radius: 8px;">
+                        <strong>Previsão de Custo:</strong> <span id="valEst"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Módulo 4: Relatório Consolidado -->
+        <div class="card">
+            <h2>Relatório de Consumo por Ordem de Serviço</h2>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>DATA</th>
+                            <th>OS</th>
+                            <th>RESPONSÁVEL</th>
+                            <th>ARAME</th>
+                            <th>GÁS</th>
+                            <th>CUSTO TOTAL</th>
+                        </tr>
+                    </thead>
+                    <tbody id="listaLog">
+                        <!-- Gerado via JS -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        let osAtiva = "";
+
+        // Inicializar Scanner
+        function onScanSuccess(decodedText) {
+            osAtiva = decodedText;
+            document.getElementById('osLabel').innerText = osAtiva;
+            document.getElementById('cardScanner').style.display = 'none';
+            document.getElementById('cardRegistro').style.display = 'block';
+            scanner.clear();
+        }
+
+        let scanner = new Html5QrcodeScanner("reader", { fps: 10, qrbox: 250 });
+        scanner.render(onScanSuccess);
+
+        // Lógica de Persistência
+        function confirmarRegistro() {
+            const data = {
+                data: new Date().toLocaleDateString(),
+                os: osAtiva,
+                nome: document.getElementById('soldador').value || "Não definido",
+                arame: (document.getElementById('pulsos').value * 0.15).toFixed(2),
+                gas: (document.getElementById('tempoGas').value * 11).toFixed(2),
+            };
+            
+            data.custo = (data.arame * 1.5 + data.gas * 0.5).toFixed(2);
+
+            let logs = JSON.parse(localStorage.getItem('logs_solda')) || [];
+            logs.push(data);
+            localStorage.setItem('logs_solda', JSON.stringify(logs));
+            
+            location.reload(); // Recarrega para limpar e mostrar na tabela
+        }
+
+        function fazerEstimativa() {
+            const cm = document.getElementById('calcCm').value;
+            const custo = (cm * 0.85).toFixed(2);
+            document.getElementById('valEst').innerText = `R$ ${custo}`;
+            document.getElementById('estResult').style.display = 'block';
+        }
+
+        function handleImage(input) {
+            const img = document.getElementById('imgView');
+            img.src = URL.createObjectURL(input.files[0]);
+            img.style.display = 'block';
+        }
+
+        function carregarTabela() {
+            const logs = JSON.parse(localStorage.getItem('logs_solda')) || [];
+            const container = document.getElementById('listaLog');
+            container.innerHTML = logs.reverse().map(l => `
+                <tr>
+                    <td>${l.data}</td>
+                    <td><span class="os-tag">${l.os}</span></td>
+                    <td>${l.nome}</td>
+                    <td>${l.arame}m</td>
+                    <td>${l.gas}L</td>
+                    <td style="font-weight: bold; color: var(--primary);">R$ ${l.custo}</td>
+                </tr>
+            `).join('');
+        }
+
+        window.onload = carregarTabela;
+    </script>
+</body>
+</html>
